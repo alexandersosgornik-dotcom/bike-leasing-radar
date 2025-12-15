@@ -11,8 +11,10 @@ ENV/
 # Google Calendar Credentials (NIEMALS committen!)
 backend/service-account-key.json
 backend/.google_credentials.json
+backend/bike-leasing-calendar.json
 **/service-account-key.json
 **/.google_credentials.json
+**/bike-leasing-calendar.json
 
 # Environment variables
 .env
