@@ -1,0 +1,72 @@
+================================================================================
+PostgreSQL Installation und Einrichtung für Windows 11
+================================================================================
+
+SCHRITT 1: PostgreSQL installieren
+-----------------------------------
+1. Laden Sie PostgreSQL herunter:
+   https://www.postgresql.org/download/windows/
+   
+2. Führen Sie den Installer aus und wählen Sie:
+   - PostgreSQL Server
+   - pgAdmin 4 (Verwaltungstool)
+   - Command Line Tools
+   
+3. Während der Installation:
+   - Merken Sie sich das Passwort für den "postgres"-Benutzer!
+   - Port: 5432 (Standard)
+   - Locale: German, Germany
+
+
+SCHRITT 2: Datenbank erstellen
+-------------------------------
+Öffnen Sie die "SQL Shell (psql)" aus dem Startmenü:
+
+1. Drücken Sie 4x ENTER (für die Standardwerte)
+2. Geben Sie Ihr PostgreSQL-Passwort ein
+3. Führen Sie folgende Befehle aus:
+
+   CREATE DATABASE bike_leasing_db;
+   \q
+
+Fertig! Die Datenbank ist erstellt.
+
+
+SCHRITT 3: .env-Datei anpassen
+-------------------------------
+Öffnen Sie die Datei ".env" im Hauptverzeichnis und passen Sie an:
+
+DATABASE_URL=postgresql://postgres:IhrPasswort@localhost:5432/bike_leasing_db
+                                   ^^^^^^^^^^^
+                                   Ihr PostgreSQL-Passwort hier eintragen!
+
+
+SCHRITT 4: Firewall-Regel (für Netzwerkzugriff)
+------------------------------------------------
+Damit Ihre Mitarbeiter auf die Anwendung zugreifen können:
+
+1. Windows-Suche: "Windows Defender Firewall"
+2. Klicken Sie auf "Erweiterte Einstellungen"
+3. Klicken Sie auf "Eingehende Regeln" → "Neue Regel..."
+4. Regeltyp: "Port"
+5. Port: 8000
+6. Aktion: "Verbindung zulassen"
+7. Profile: Alle auswählen
+8. Name: "Bike Leasing Radar"
+
+
+SCHRITT 5: Ihre IP-Adresse herausfinden
+----------------------------------------
+Öffnen Sie die Eingabeaufforderung (cmd) und geben Sie ein:
+
+ipconfig
+
+Suchen Sie nach "IPv4-Adresse", z.B.: 192.168.1.100
+
+Ihre Mitarbeiter können dann zugreifen über:
+http://192.168.1.100:8000
+
+
+FERTIG!
+-------
+Sie können jetzt START.bat ausführen, um den Server zu starten.

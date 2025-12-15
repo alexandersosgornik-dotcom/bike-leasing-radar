@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JobRad + wecycle Merger – Drag & Drop</title>
+  <style>
+    :root{--bg:#0b0f14;--card:#111823;--muted:#93a0b4;--fg:#e8eef7;--acc:#60a5fa;--acc2:#7dd3fc;--ok:#34d399;--warn:#f59e0b;--bad:#ef4444}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0b0f14,#0e141d 60%);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Noto Sans',sans-serif}
+    .wrap{max-width:1100px;margin:32px auto;padding:0 16px}
+    h1{font-size:22px;margin:0 0 6px}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+    .panel{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .grid{display:grid;gap:14px}
+    .grid.cols-2{grid-template-columns:1fr 1fr}
+    .header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .title{font-weight:600}
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn{background:#192331;color:var(--fg);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;cursor:pointer}
+    .btn:hover{background:#1b2839}
+    .btn.primary{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#04121d;border:0;font-weight:600}
+    .btn.ghost{background:transparent;border-color:rgba(255,255,255,.2)}
+    .drop{padding:18px;border:1px dashed rgba(255,255,255,.2);border-radius:12px;background:rgba(255,255,255,.02);text-align:center;cursor:pointer}
+    .drop:hover{background:rgba(255,255,255,.04)}
+    .hint{color:var(--muted);font-size:12px}
+    .badge{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:4px 10px;background:#172234;border:1px solid rgba(255,255,255,.08);font-size:12px}
+    .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+    .content{padding:16px 18px}
+    table{width:100%;border-collapse:collapse;font-size:12.5px}
+    th,td{border-bottom:1px solid rgba(255,255,255,.06);padding:8px 10px;text-align:left;vertical-align:top}
+    thead th{position:sticky;top:0;background:#0f1621}
+    .muted{color:var(--muted)}
+    .kv{display:flex;flex-wrap:wrap;gap:10px}
+    .kv .item{display:flex;gap:6px;align-items:center;background:#162132;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:6px 9px}
+    .switch{display:flex;gap:12px;align-items:center}
+    .switch input{width:18px;height:18px}
+    .file{display:none}
+    .footer{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .log{white-space:pre-wrap;background:#0d131c;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#bcd0ea}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>JobRad + wecycle <span class="muted">– Merger (Drag & Drop)</span></h1>
+    <div class="sub">Zieht eure <b>JobRad</b>-Excel und <b>wecycle</b>-CSV/TSV hier rein. Alles passiert <b>im Browser</b> (keine Server‑Uploads).</div>
+
+    <div class="panel">
+      <div class="header">
+        <div class="title">Dateien</div>
+        <div class="controls">
+          <label class="btn">Dateien wählen<input id="file" class="file" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls"/></label>
+          <button id="btn-clear" class="btn ghost">Zurücksetzen</button>
+        </div>
+      </div>
+      <div class="content grid cols-2">
+        <div id="drop" class="drop">
+          <div><b>Hier ablegen</b> oder klicken</div>
+          <div class="hint">unterstützt: .csv, .tsv, .txt, .xlsx, .xls</div>
+        </div>
+        <div>
+          <div class="kv" id="stats"></div>
+          <div class="switch" style="margin-top:12px">
+            <input id="rule-end" type="checkbox" checked />
+            <label for="rule-end">Wenn <b>Ende</b> fehlt ⇒ <b>Start + 3 Jahre</b></label>
+          </div>
+          <div class="switch">
+            <label>Telefon bevorzugen aus:&nbsp;</label>
+            <select id="pref-phone" class="btn">
+              <option value="wecycle" selected>wecycle</option>
+              <option value="JobRad">JobRad</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="content footer">
+        <button id="btn-merge" class="btn primary">Zusammenführen</button>
+        <button id="btn-dl" class="btn" disabled>CSV herunterladen</button>
+        <button id="btn-dl-unmerged" class="btn" disabled>Ohne Schlüssel herunterladen</button>
+        <span id="merge-info" class="badge"><span>—</span></span>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="header"><div class="title">Vorschau</div><div class="hint">Erste 100 Zeilen</div></div>
+      <div class="content" id="preview">
+        <div class="muted">Noch nichts geladen.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px" class="log" id="log"></div>
+  </div>
+
+  <!-- Libraries: in‑browser parsing for CSV + Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const state = { raw: [], wecycle: [], jobrad: [], merged: [], unmerged: [] };
+    const fields = ["OrderID","Rahmennummer","Email","Vorname","Nachname","Kunde","PLZ","Ort","Telefon","Produkt","Anbieter","Start","Ende"];
+
+    const $ = (q) => document.querySelector(q);
+    const log = (m) => { const el = $('#log'); el.textContent = (el.textContent ? el.textContent + '\n' : '') + m; };
+
+    // ===== UI wiring =====
+    $('#file').addEventListener('change', (e) => handleFiles(e.target.files));
+    $('#drop').addEventListener('click', () => $('#file').click());
+    $('#drop').addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    $('#drop').addEventListener('drop', (e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); });
+    $('#btn-clear').addEventListener('click', resetAll);
+    $('#btn-merge').addEventListener('click', mergeAll);
+    $('#btn-dl').addEventListener('click', () => downloadCSV(state.merged, 'merged_contacts.csv'));
+    $('#btn-dl-unmerged').addEventListener('click', () => downloadCSV(state.unmerged, '_unmerged_no_key.csv'));
+
+    function resetAll(){
+      Object.assign(state, { raw: [], wecycle: [], jobrad: [], merged: [], unmerged: [] });
+      $('#stats').innerHTML = '';
+      $('#preview').innerHTML = '<div class="muted">Noch nichts geladen.</div>';
+      $('#btn-dl').disabled = true; $('#btn-dl-unmerged').disabled = true;
+      $('#merge-info').innerHTML = '<span>—</span>';
+      $('#log').textContent = '';
+    }
+
+    function addStat(label, n, ok){
+      const el = document.createElement('div'); el.className = 'item';
+      const color = ok ? 'ok' : 'warn';
+      el.innerHTML = `<span class="${color}">●</span><b>${label}</b><span class="muted">${n} Zeilen</span>`;
+      $('#stats').appendChild(el);
+    }
+
+    // ===== Parsing helpers =====
+    const parseDeDate = (s) => {
+      if (!s) return '';
+      const t = String(s).trim();
+      const m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);
+      if (m){
+        const dd = m[1].padStart(2,'0'); const mm = m[2].padStart(2,'0'); const yyyy = m[3].length===2 ? '20'+m[3] : m[3];
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+      return '';
+    };
+    const addYears = (iso, y=3) => {
+      if (!iso) return '';
+      const d = new Date(iso); if (isNaN(d)) return '';
+      d.setFullYear(d.getFullYear()+y); return d.toISOString().slice(0,10);
+    };
+    const phoneLike = (s) => {
+      if (!s) return '';
+      const cleaned = String(s).replace(/[^0-9+() \/-]/g,'').trim();
+      const digits = cleaned.replace(/\D/g,'');
+      return digits.length>=6 ? cleaned : '';
+    };
+
+    function detectSource(headers){
+      const h = headers.map(x=>String(x||'').toLowerCase());
+      if (h.includes('auftrag')) return 'jobrad';
+      if (h.includes('l_ods') || h.includes('rahmennummer')) return 'wecycle';
+      return 'unknown';
+    }
+
+    async function handleFiles(fileList){
+      const files = Array.from(fileList||[]);
+      if (!files.length) return;
+      for (const f of files){
+        const ext = (f.name.split('.').pop()||'').toLowerCase();
+        try{
+          if (['xlsx','xls'].includes(ext)){
+            await readExcel(f);
+          } else {
+            await readCSV(f);
+          }
+        }catch(err){
+          log(`Fehler beim Lesen von ${f.name}: ${err}`);
+        }
+      }
+      // Stats
+      $('#stats').innerHTML='';
+      addStat('wecycle', state.wecycle.length, state.wecycle.length>0);
+      addStat('JobRad', state.jobrad.length, state.jobrad.length>0);
+      if (state.wecycle.length===0 && state.jobrad.length===0){
+        log('Keine erkennbaren Dateien. Prüfe Kopfzeilen (wecycle: l_ods/Rahmennummer, JobRad: Auftrag).');
+      } else {
+        log('Bereit zum Zusammenführen.');
+      }
+    }
+
+    // ===== CSV & Excel readers =====
+    async function readCSV(file){
+      const text = await file.text();
+      // Papa erkennt Delimiter automatisch und unterstützt auch \n"sep=;"\n
+      const res = await new Promise((resolve)=>{
+        Papa.parse(text, { header: true, skipEmptyLines: true, complete: resolve });
+      });
+      const headers = res.meta.fields || [];
+      const src = detectSource(headers);
+      const rows = res.data || [];
+      const matrix = [headers, ...rows.map(r => headers.map(h => r[h]))];
+      routeParsed(file.name, src, matrix);
+    }
+
+    async function readExcel(file){
+      const data = await file.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(data), { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+      const headers = (matrix[0]||[]).map(String);
+      const src = detectSource(headers);
+      routeParsed(file.name, src, matrix);
+    }
+
+    function routeParsed(name, src, matrix){
+      if (src==='jobrad'){
+        const items = parseJobrad(matrix);
+        state.jobrad.push(...items);
+        log(`✔ ${name}: JobRad erkannt (${items.length} Zeilen)`);
+      } else if (src==='wecycle'){
+        const items = parseWecycle(matrix);
+        state.wecycle.push(...items);
+        log(`✔ ${name}: wecycle erkannt (${items.length} Zeilen)`);
+      } else {
+        log(`⚠ ${name}: Quelle unbekannt (Kopfzeilen nicht erkannt)`);
+      }
+      renderPreview([...state.wecycle.slice(0,3), ...state.jobrad.slice(0,3)]);
+    }
+
+    function get(row, headers, ...names){
+      for (const n of names){
+        const idx = headers.findIndex(h => String(h).trim().toLowerCase() === String(n).trim().toLowerCase());
+        if (idx>=0) return row[idx] ?? '';
+      }
+      return '';
+    }
+
+    function splitFullName(full){
+      full = (full||'').trim(); if (!full) return ['',''];
+      const parts = full.split(/\s+/);
+      if (parts.length===1) return ['', parts[0]];
+      return [parts.slice(0,-1).join(' '), parts.slice(-1)[0]];
+    }
+
+    function parseJobrad(matrix){
+      const headers = matrix[0]||[]; const data = matrix.slice(1);
+      return data.map(r=>{
+        const order = get(r, headers, 'Auftrag');
+        const full = get(r, headers, 'Vor- und Nachname');
+        const [vor, nach] = splitFullName(full);
+        const start = parseDeDate(get(r, headers, 'Datum Genehmigung'));
+        let ende = parseDeDate(get(r, headers, 'Datum Leasingende'));
+        if (!ende && start && $('#rule-end').checked) ende = addYears(start, 3);
+        const marke = get(r, headers, 'Marke');
+        const modell = get(r, headers, 'Modell');
+        const produkt = [marke, modell].filter(Boolean).join(' ').trim();
+        const rahmen = get(r, headers, 'Rahmennummer');
+        const email = get(r, headers, 'E-Mail', 'Email');
+        const plz = get(r, headers, 'PLZ','Postleitzahl');
+        const ort = get(r, headers, 'Ort','Stadt');
+        const tel = get(r, headers, 'Telefon','Telefonnummer','Phone');
+        return {
+          OrderID: order||'', Rahmennummer: rahmen||'', Email: email||'',
+          Vorname: vor, Nachname: nach, Kunde: full||'', PLZ: plz||'', Ort: ort||'',
+          Telefon: phoneLike(tel), Produkt: (produkt||rahmen? produkt||`Rahmen ${rahmen}`:''), Anbieter: 'JobRad',
+          Start: start||'', Ende: ende||''
+        };
+      });
+    }
+
+    function parseWecycle(matrix){
+      const headers = matrix[0]||[]; const data = matrix.slice(1);
+      return data.map(r=>{
+        const order = get(r, headers, 'l_ods');
+        const start = parseDeDate(get(r, headers, 'Datum'));
+        const rahmen = get(r, headers, 'Rahmennummer');
+        const email = get(r, headers, 'E-Mail','Email');
+        const lv = get(r, headers, 'L-Vorname','Vorname');
+        const ln = get(r, headers, 'L-Name','Nachname');
+        const kunde = [lv, ln].filter(Boolean).join(' ').trim();
+        const plz = get(r, headers, 'L-PLZ','PLZ');
+        const ort = get(r, headers, 'L-Ort','Ort');
+        const tel = get(r, headers, 'Telefon','Rufnummer','Phone');
+        const ende = start && $('#rule-end').checked ? addYears(start, 3) : '';
+        return {
+          OrderID: order||'', Rahmennummer: rahmen||'', Email: email||'',
+          Vorname: lv||'', Nachname: ln||'', Kunde: kunde, PLZ: plz||'', Ort: ort||'',
+          Telefon: phoneLike(tel), Produkt: rahmen? `Rahmen ${rahmen}`:'', Anbieter:'wecycle',
+          Start: start||'', Ende: ende||''
+        };
+      });
+    }
+
+    function keyOf(o){
+      if (o.OrderID && String(o.OrderID).trim()) return 'OrderID:'+String(o.OrderID).trim().toLowerCase();
+      if (o.Rahmennummer && String(o.Rahmennummer).trim()) return 'Rahmennummer:'+String(o.Rahmennummer).trim().toLowerCase();
+      if (o.Email && String(o.Email).trim()) return 'Email:'+String(o.Email).trim().toLowerCase();
+      return '';
+    }
+
+    function mergeAll(){
+      const prefPhone = $('#pref-phone').value; // 'wecycle' | 'JobRad'
+      const combined = [...state.wecycle.map(x=>({...x, Quelle:'wecycle'})), ...state.jobrad.map(x=>({...x, Quelle:'JobRad'}))];
+      const map = new Map();
+      const noKey = [];
+      for (const row of combined){
+        const k = keyOf(row);
+        if (!k){ noKey.push(row); continue; }
+        if (!map.has(k)) map.set(k, row);
+        else {
+          const base = map.get(k);
+          // Merge strategy
+          const pick = (a,b) => (b && String(b).trim()) || a;
+          const prefer = (field, pref) => {
+            const a = base[field], b = row[field];
+            if (!a) { base[field] = b; return; }
+            if (!b) return;
+            // prefer based on Quelle
+            base[field] = (row.Quelle===pref) ? b : a;
+          };
+          // identity fields
+          for (const f of ["OrderID","Rahmennummer","Email"]) base[f] = base[f] || row[f];
+          // names/product prefer JobRad
+          prefer('Vorname','JobRad'); prefer('Nachname','JobRad'); prefer('Kunde','JobRad'); prefer('Produkt','JobRad');
+          // address prefer wecycle
+          prefer('PLZ','wecycle'); prefer('Ort','wecycle');
+          // phone prefer selector
+          prefer('Telefon', prefPhone);
+          // dates: take existing; if missing, take other
+          base.Start = base.Start || row.Start;
+          base.Ende = base.Ende || row.Ende;
+          map.set(k, base);
+        }
+      }
+      // rule: if Start exists but Ende missing -> +3y
+      const wantEndRule = $('#rule-end').checked;
+      const merged = Array.from(map.values()).map(r => {
+        const out = {...r};
+        if (wantEndRule && out.Start && !out.Ende) out.Ende = addYears(out.Start, 3);
+        return out;
+      });
+
+      state.merged = merged; state.unmerged = noKey;
+      $('#btn-dl').disabled = merged.length===0; $('#btn-dl-unmerged').disabled = noKey.length===0;
+      $('#merge-info').innerHTML = `<span>⚙️ Zusammengeführt:</span> <b>${merged.length}</b> · <span class="muted">ohne Schlüssel: ${noKey.length}</span>`;
+      renderPreview(merged.slice(0,100));
+    }
+
+    function renderPreview(rows){
+      if (!rows || rows.length===0){ $('#preview').innerHTML = '<div class="muted">Keine Daten.</div>'; return; }
+      let html = '<div class="table-responsive"><table><thead><tr>' + fields.map(f=>`<th>${f}</th>`).join('') + '</tr></thead><tbody>';
+      for (const r of rows){ html += '<tr>' + fields.map(f=>`<td>${(r[f]??'')}</td>`).join('') + '</tr>'; }
+      html += '</tbody></table></div>';
+      $('#preview').innerHTML = html;
+    }
+
+    function downloadCSV(rows, filename){
+      if (!rows || rows.length===0) return;
+      const head = fields.join(';');
+      const body = rows.map(r => fields.map(f => String(r[f]??'').replaceAll('"','""')).map(v=>`"${v}"`).join(';')).join('\n');
+      const blob = new Blob([head+'\n'+body], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    }
+  </script>
+</body>
+</html>

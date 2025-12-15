@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend CORS-Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Backend CORS-Test</h1>
+        <p>Diese Seite testet die Backend-Verbindung direkt vom Browser aus.</p>
+        
+        <p><strong>Backend-URL:</strong> <span id="backendUrl"></span></p>
+        
+        <h3>Tests:</h3>
+        <button onclick="testHealth()">1. Test GET /api/health</button>
+        <button onclick="testLogin()">2. Test POST /auth/login-simple</button>
+        <button onclick="testAll()">Alle Tests ausführen</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // Backend-URL automatisch ermitteln
+        const currentHost = window.location.hostname;
+        const backendUrl = currentHost === 'localhost' || currentHost === '127.0.0.1' 
+            ? 'http://localhost:8000'
+            : `http://${currentHost}:8000`;
+        
+        document.getElementById('backendUrl').textContent = backendUrl;
+        
+        function log(message, type = 'info') {
+            const result = document.getElementById('result');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            result.className = className;
+            result.textContent = `[${timestamp}] ${message}`;
+            console.log(message);
+        }
+        
+        async function testHealth() {
+            log('Teste GET /api/health...', 'info');
+            try {
+                const response = await fetch(`${backendUrl}/api/health`);
+                const data = await response.json();
+                log(`✓ Erfolgreich!\nStatus: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`, 'success');
+            } catch (error) {
+                log(`✗ Fehler: ${error.message}\n\nDetails:\n${error.stack}`, 'error');
+            }
+        }
+        
+        async function testLogin() {
+            log('Teste POST /auth/login-simple mit employee_id="776"...', 'info');
+            try {
+                const response = await fetch(`${backendUrl}/auth/login-simple`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ employee_id: '776' })
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`✗ HTTP Fehler ${response.status}: ${response.statusText}\nResponse: ${errorText}`, 'error');
+                    return;
+                }
+                
+                const data = await response.json();
+                log(`✓ Erfolgreich!\nStatus: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}\n\nToken erhalten: ${data.access_token ? 'Ja' : 'Nein'}`, 'success');
+            } catch (error) {
+                log(`✗ Fehler: ${error.message}\n\nDetails:\n${error.stack}\n\nDies könnte ein CORS-Problem sein!`, 'error');
+            }
+        }
+        
+        async function testAll() {
+            log('Starte alle Tests...\n', 'info');
+            await testHealth();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            await testLogin();
+        }
+        
+        // Automatisch alle Tests ausführen beim Laden
+        window.onload = () => {
+            log('Bereit zum Testen. Klicken Sie auf einen Button oben.', 'info');
+        };
+    </script>
+</body>
+</html>
+

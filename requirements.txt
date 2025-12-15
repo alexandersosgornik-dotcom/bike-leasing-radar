@@ -1,0 +1,18 @@
+# Backend-Abhängigkeiten
+fastapi
+uvicorn
+SQLAlchemy
+pydantic
+pydantic-settings
+python-multipart
+python-jose[cryptography]
+passlib[argon2]
+requests
+
+# PostgreSQL-Treiber
+psycopg2-binary
+
+# Google Calendar API
+google-api-python-client==2.149.0
+google-auth-httplib2==0.2.0
+google-auth-oauthlib==1.2.1

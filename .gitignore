@@ -1,0 +1,88 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Google Calendar Credentials (NIEMALS committen!)
+backend/service-account-key.json
+backend/.google_credentials.json
+**/service-account-key.json
+**/.google_credentials.json
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+# WICHTIG: sql_app.db enthält alle Daten!
+# Falls Sie die Datenbank versionieren möchten, entfernen Sie diese Zeile
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+nohup.out
+
+# Frontend
+node_modules/
+dist/
+build/
+frontend/dist/
+frontend/build/
+frontend/.vite/
+frontend/Cached images and files/
+frontend/*.log
+
+# Temporary files
+*.tmp
+*.bak
+*.backup
+
+# Vite cache
+.vite/
+frontend/.vite/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Batch files (optional - falls Sie diese nicht versionieren möchten)
+# *.bat
+
+# Dokumentation und alte Daten (können sehr große Dateien enthalten)
+DOKUMENTATION_UND_TOOLS/Alte_Daten/
+DOKUMENTATION_UND_TOOLS/**/*.png
+DOKUMENTATION_UND_TOOLS/**/*.jpg
+DOKUMENTATION_UND_TOOLS/**/*.jpeg
+DOKUMENTATION_UND_TOOLS/**/*.csv
+DOKUMENTATION_UND_TOOLS/**/*.xlsx
+DOKUMENTATION_UND_TOOLS/**/*.xls
+DOKUMENTATION_UND_TOOLS/**/*.ods
+
+# Sehr lange Dateinamen (Windows-Limit)
+**/*c__Users_*
+**/*workspaceStorage_*
+

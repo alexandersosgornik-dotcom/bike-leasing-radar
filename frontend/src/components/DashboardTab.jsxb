@@ -1,0 +1,162 @@
+// src/components/DashboardTab.jsx
+import React, { useMemo } from "react";
+import { daysUntil, isDueWithin, daysSince } from "../utils/helpers";
+
+export function DashboardTab({ contracts, onOpenWorkQueue, settings }) {
+  const orange = settings?.leasingDays?.orange ?? 120;
+  const greenDays = settings?.serviceDays?.green || 90;
+
+  const stats = useMemo(() => {
+    const dueContracts = contracts.filter((c) => 
+      isDueWithin(c.Ende, orange, { includeOverdue: false })
+    );
+    
+    const overdueContracts = contracts.filter((c) => {
+      const d = daysUntil(c.Ende);
+      return d != null && d < 0;
+    });
+
+    const serviceContracts = contracts.filter((c) => {
+      const days = daysSince(c.Start);
+      return days != null && days >= greenDays;
+    });
+
+    const topVendor = () => {
+      const counts = {};
+      contracts.forEach((c) => {
+        counts[c.Anbieter] = (counts[c.Anbieter] || 0) + 1;
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      return sorted[0] ? sorted[0][0] : "–";
+    };
+
+    return {
+      due: dueContracts.length,
+      overdue: overdueContracts.length,
+      service: serviceContracts.length,
+      total: contracts.length,
+      topVendor: topVendor(),
+    };
+  }, [contracts, orange, greenDays]);
+
+  return (
+    <div>
+      {/* KPI-Kacheln */}
+      <div className="kpi-grid">
+        <div className="kpi-card kpi-card-clickable" onClick={() => onOpenWorkQueue('leasing')}>
+          <div className="kpi-label">📞 Leasingende fällig</div>
+          <div className="kpi-value">{stats.due}</div>
+          <div className="kpi-subtitle">Verträge in den nächsten {orange} Tagen</div>
+          <div className="kpi-hint">→ Für Verkaufsgespräche</div>
+        </div>
+
+        <div className="kpi-card kpi-card-clickable" onClick={() => onOpenWorkQueue('service')}>
+          <div className="kpi-label">🔧 Service fällig</div>
+          <div className="kpi-value">{stats.service}</div>
+          <div className="kpi-subtitle">Inspektionen & Wartungen</div>
+          <div className="kpi-hint">→ Für Werkstatt-Aktionen</div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">⚠️ Überfällig</div>
+          <div className="kpi-value text-red">{stats.overdue}</div>
+          <div className="kpi-subtitle">Verträge bereits abgelaufen</div>
+          <div className="kpi-hint">Sofort handeln!</div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">📊 Gesamt</div>
+          <div className="kpi-value">{stats.total}</div>
+          <div className="kpi-subtitle">Alle Leasingverträge</div>
+          <div className="kpi-hint">Top Anbieter: {stats.topVendor}</div>
+        </div>
+      </div>
+
+      {/* Tool-Erklärung */}
+      <div className="card" style={{ marginTop: '24px' }}>
+        <div className="card-header">
+          <span>Was kann dieses Tool?</span>
+        </div>
+        <div className="card-content">
+          <div className="dashboard-features">
+            <div className="feature-item">
+              <div className="feature-icon">📞</div>
+              <div className="feature-content">
+                <div className="feature-title">Verkaufs-Management</div>
+                <div className="feature-description">
+                  Verwalten Sie Vertragsverlängerungen und Neuabschlüsse. Planen Sie Beratungstermine 
+                  und tracken Sie den Verkaufsprozess von der ersten Kontaktaufnahme bis zum Abschluss.
+                </div>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">🔧</div>
+              <div className="feature-content">
+                <div className="feature-title">Service & Werkstatt</div>
+                <div className="feature-description">
+                  Überwachen Sie fällige Inspektionen und Wartungen. Planen Sie Service-Termine 
+                  und dokumentieren Sie durchgeführte Arbeiten inklusive Aufwand und Kosten.
+                </div>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">👥</div>
+              <div className="feature-content">
+                <div className="feature-title">Kunden-Verwaltung</div>
+                <div className="feature-description">
+                  Zentrale Verwaltung aller Kundendaten. Bearbeiten Sie Kontaktinformationen, 
+                  fügen Sie Notizen hinzu und behalten Sie die Historie aller Interaktionen im Blick.
+                </div>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">📊</div>
+              <div className="feature-content">
+                <div className="feature-title">Übersichten & Reports</div>
+                <div className="feature-description">
+                  Behalten Sie den Überblick mit aussagekräftigen KPIs und Filtern. 
+                  Exportieren Sie Daten und erstellen Sie Berichte für Ihre Analyse.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Schnellzugriff */}
+      <div className="card" style={{ marginTop: '24px' }}>
+        <div className="card-header">
+          <span>Schnellzugriff</span>
+        </div>
+        <div className="card-content">
+          <div className="quick-actions">
+            <button 
+              className="btn btn-primary btn-large" 
+              onClick={() => onOpenWorkQueue('leasing')}
+            >
+              <span className="btn-icon">📞</span>
+              <div>
+                <div className="btn-title">Arbeitsliste Verkauf</div>
+                <div className="btn-subtitle">{stats.due} fällige Verträge</div>
+              </div>
+            </button>
+
+            <button 
+              className="btn btn-primary btn-large" 
+              onClick={() => onOpenWorkQueue('service')}
+            >
+              <span className="btn-icon">🔧</span>
+              <div>
+                <div className="btn-title">Arbeitsliste Werkstatt</div>
+                <div className="btn-subtitle">{stats.service} fällige Services</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
